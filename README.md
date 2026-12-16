@@ -65,8 +65,7 @@
 
 ### Вимоги
 - Windows 10 / 11 (x64)
-- Rust toolchain: `stable-x86_64-pc-windows-gnu`
-- MinGW-w64 (`gcc`, `windres`, `dlltool` у `PATH`)
+- Rust toolchain (`stable-x86_64-pc-windows-msvc` або `stable-x86_64-pc-windows-gnu`)
 
 ### Команди збірки
 ```powershell
@@ -93,7 +92,6 @@ cargo build --release
 │   ├── updater.rs             # Клієнт автооновлень із GitHub Releases + SHA-256
 │   ├── server.rs              # Локальний OAuth callback-сервер (127.0.0.1:17543)
 │   └── platform_utils.rs      # Автозапуск у реєстрі та визначення теми Windows
-├── app.rc                     # Win32-ресурс іконки виконуваного файлу
 ├── build.rs                   # Вбудовування logo.ico у PE-бінарник під час компіляції
 └── Cargo.toml                 # Конфігурація пакета та залежностей Rust
 ```

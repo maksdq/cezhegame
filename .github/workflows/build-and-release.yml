@@ -10,7 +10,6 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'build.rs'
-      - 'app.rc'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -66,15 +65,8 @@ jobs:
           $content = [regex]::Replace($content, '(?m)^version = ".*"', 'version = "${{ steps.ver.outputs.version }}"', 1)
           Set-Content Cargo.toml $content -NoNewline
 
-      - name: Install MinGW-w64 (gcc, windres, dlltool)
-        uses: egor-tensin/setup-mingw@v2
-        with:
-          platform: x64
-
-      - name: Install Rust (GNU toolchain)
-        run: |
-          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
-          rustup default stable-x86_64-pc-windows-gnu
+      - name: Set up Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Cargo Dependencies
         uses: Swatinem/rust-cache@v2
