@@ -61,8 +61,10 @@ jobs:
 
       - name: Stamp Version into Cargo.toml
         run: |
+          $ver = "${{ steps.ver.outputs.version }}"
           $content = Get-Content Cargo.toml -Raw
-          $content = [regex]::Replace($content, '(?m)^version = ".*"', 'version = "${{ steps.ver.outputs.version }}"', 1)
+          $rx = [regex]'(?m)(^name\s*=\s*"cezhegame"\r?\nversion\s*=\s*")[^"]+(")'
+          $content = $rx.Replace($content, "`${1}$ver`${2}", 1)
           Set-Content Cargo.toml $content -NoNewline
 
       - name: Set up Rust Toolchain
