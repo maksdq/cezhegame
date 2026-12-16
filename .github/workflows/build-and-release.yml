@@ -1,0 +1,105 @@
+name: Build and Release CezheGame
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'app.rc'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine Release Version & Tag
+        id: ver
+        run: |
+          git fetch --tags --force
+          $cargoRaw = Get-Content Cargo.toml -Raw
+          if ($cargoRaw -match '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"') {
+            $cargoVer = $Matches[1]
+          } else {
+            $cargoVer = "1.1.0"
+          }
+
+          $existingVersions = @(
+            git tag -l "v*" |
+              ForEach-Object { $_ -replace '^[vV]', '' } |
+              Where-Object { $_ -match '^\d+\.\d+\.\d+$' }
+          )
+
+          if ($existingVersions -notcontains $cargoVer) {
+            $version = $cargoVer
+          } else {
+            $sorted = $existingVersions | Sort-Object { [version]$_ } -Descending
+            $latest = [version]$sorted[0]
+            $version = "$($latest.Major).$($latest.Minor).$($latest.Build + 1)"
+          }
+
+          $tag = "v$version"
+          Write-Host "Publishing CezheGame version: $version (tag: $tag)"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Stamp Version into Cargo.toml
+        run: |
+          $content = Get-Content Cargo.toml -Raw
+          $content = [regex]::Replace($content, '(?m)^version = ".*"', 'version = "${{ steps.ver.outputs.version }}"', 1)
+          Set-Content Cargo.toml $content -NoNewline
+
+      - name: Install MinGW-w64 (gcc, windres, dlltool)
+        uses: egor-tensin/setup-mingw@v2
+        with:
+          platform: x64
+
+      - name: Install Rust (GNU toolchain)
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+
+      - name: Cache Cargo Dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Unit Tests
+        run: cargo test --release
+
+      - name: Build Release Binary
+        run: cargo build --release
+
+      - name: Prepare Release Assets & SHA-256
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/cezhegame.exe dist/cezhegame.exe -Force
+          $size = (Get-Item dist/cezhegame.exe).Length
+          $hash = (Get-FileHash dist/cezhegame.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  cezhegame.exe" | Set-Content dist/cezhegame.exe.sha256 -Encoding ascii
+          Write-Host "Built cezhegame.exe ($size bytes), SHA-256: $hash"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: CezheGame v${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          files: |
+            dist/cezhegame.exe
+            dist/cezhegame.exe.sha256

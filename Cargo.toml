@@ -1,0 +1,38 @@
+[package]
+name = "cezhegame"
+version = "1.1.0"
+edition = "2021"
+authors = ["CezheBot Team"]
+description = "Fast, lightweight native Twitch auto game category switcher"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json", "blocking"] }
+webbrowser = "1.0"
+tiny_http = "0.12"
+urlencoding = "2.1"
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+raw-window-handle = "0.6"
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.58"
+features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Threading",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Shell",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+panic = "abort"
+strip = true
